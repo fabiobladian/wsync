@@ -4,7 +4,7 @@
   "sha256": "f3a5ea2282d629751a0365fdc515971d1112775d605e411e784f04543aab8b05",
   "pluginVersion": "0.1.0",
   "protocolVersion": 1,
-  "builtAt": "2026-12-02T23:06:21.320Z",
-  "buildCommit": "797a86fa89cc",
-  "buildDirty": true
+  "builtAt": "2026-12-02T23:07:05.879Z",
+  "buildCommit": "f3a20dff53e4",
+  "buildDirty": false
 }
