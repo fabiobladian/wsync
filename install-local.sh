@@ -69,4 +69,4 @@ open $app
 
 osascript -e 'tell application "System Events" to if not (exists login item "WSync") then make login item at end with properties {path:"/Applications/WSync.app", hidden:true}' >/dev/null \
 	&& echo "WSync opens at login" || echo "Could not add the login item (System Settings > General > Login Items)"
-echo "Installed. Open Studios reconnect by themselves; to go back: $here/install-local.sh --undo"
+echo "Installed. Studios that are open keep the old plugin and stay disconnected: save each place, then close and reopen it. To go back: $here/install-local.sh --undo"
