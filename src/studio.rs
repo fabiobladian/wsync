@@ -75,28 +75,45 @@ pub fn is_running(title: Option<String>) -> Result<bool> {
 pub fn focus(title: Option<String>) -> Result<()> {
 	#[cfg(target_os = "macos")]
 	{
-		if let Some(title) = title {
+		let output = if let Some(title) = title {
+			let title = title.trim();
 			let title = title.replace('\\', "\\\\").replace('"', "\\\"");
-
 			Command::new("osascript")
 				.args([
 					"-e",
 					&format!(
 						r#"tell application "System Events"
-						repeat with theProcess in processes whose name is "RobloxStudio"
-								tell theProcess
-									set windowList to windows whose name contains "{title} - Roblox Studio"
-									
-									if (count of windowList) > 0 then
-										set frontmost to true
-										perform action "AXRaise" of window 1
-									end if
+							set matches to {{}}
+							repeat with studioProcess in (every process whose bundle identifier is "com.Roblox.RobloxStudio")
+								set processId to unix id of studioProcess
+								tell (first process whose unix id is processId)
+									repeat with windowIndex from 1 to count of windows
+										set windowTitle to name of window windowIndex
+										if windowTitle starts with "{title}" and windowTitle ends with " - Roblox Studio" then
+											set placeTitle to text 1 thru -17 of windowTitle
+											set AppleScript's text item delimiters to " "
+											set titleWords to text items of placeTitle
+											set AppleScript's text item delimiters to ""
+											set compactTitle to titleWords as text
+											set AppleScript's text item delimiters to " "
+											set requestedWords to text items of "{title}"
+											set AppleScript's text item delimiters to ""
+											set compactRequested to requestedWords as text
+											if compactTitle is compactRequested then set end of matches to {{processId, windowIndex}}
+										end if
+									end repeat
 								end tell
-						end repeat
-					end tell"#
+							end repeat
+							if (count of matches) is not 1 then error "Expected one Studio window for {title}; found " & (count of matches)
+							set {{processId, windowIndex}} to item 1 of matches
+							tell (first process whose unix id is processId)
+								set frontmost to true
+								perform action "AXRaise" of window windowIndex
+							end tell
+						end tell"#
 					),
 				])
-				.output()?;
+				.output()?
 		} else {
 			Command::new("osascript")
 				.args([
@@ -108,7 +125,10 @@ pub fn focus(title: Option<String>) -> Result<()> {
 						end tell
 					end tell"#,
 				])
-				.output()?;
+				.output()?
+		};
+		if !output.status.success() {
+			anyhow::bail!("Failed to focus Roblox Studio: {}", String::from_utf8_lossy(&output.stderr).trim());
 		}
 
 		Ok(())
