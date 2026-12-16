@@ -6,7 +6,8 @@
 #   ./install-local.sh --undo     put the last backup back
 set -eu
 here=${0:A:h}
-new_app=$here/desktop/src-tauri/target/release/bundle/macos/WSync.app
+# scripts/stage-local-macos.sh builds and verifies it here
+new_app=$here/target/local/WSync.app
 app=/Applications/WSync.app
 cli=$HOME/.wsync/bin/wsync
 plugin=$HOME/Documents/Roblox/Plugins/WSync.rbxm
