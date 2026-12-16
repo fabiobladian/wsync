@@ -25,6 +25,21 @@ pub fn launch(path: Option<PathBuf>) -> Result<()> {
 pub fn is_running(title: Option<String>) -> Result<bool> {
 	#[cfg(target_os = "macos")]
 	{
+		// Any Studio at all: ask for the process. Window titles need macOS
+		// Automation permission for System Events, which a terminal or agent
+		// often lacks — the query then silently returns nothing, and a second
+		// Studio got launched beside the running one
+		if title.is_none() {
+			let running = Command::new("pgrep")
+				.args(["-x", "RobloxStudio"])
+				.stdout(Stdio::null())
+				.stderr(Stdio::null())
+				.status()
+				.is_ok_and(|status| status.success());
+
+			return Ok(running);
+		}
+
 		let output = Command::new("osascript")
 				.args([
 					"-e",
@@ -128,7 +143,10 @@ pub fn focus(title: Option<String>) -> Result<()> {
 				.output()?
 		};
 		if !output.status.success() {
-			anyhow::bail!("Failed to focus Roblox Studio: {}", String::from_utf8_lossy(&output.stderr).trim());
+			anyhow::bail!(
+				"Failed to focus Roblox Studio: {}",
+				String::from_utf8_lossy(&output.stderr).trim()
+			);
 		}
 
 		Ok(())

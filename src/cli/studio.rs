@@ -23,7 +23,10 @@ pub struct Studio {
 impl Studio {
 	pub fn main(mut self) -> Result<()> {
 		if let Some(title) = self.focus.take() {
-			anyhow::ensure!(cfg!(target_os = "macos"), "Studio window focus is currently supported on macOS");
+			anyhow::ensure!(
+				cfg!(target_os = "macos"),
+				"Studio window focus is currently supported on macOS"
+			);
 			studio::focus(Some(title))?;
 			wsync_info!("Focused the matching Roblox Studio window");
 			return Ok(());
