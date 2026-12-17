@@ -430,7 +430,12 @@ function App:__runScan(state)
 	end
 
 	task.spawn(function()
-		local match = Discovery.scan(continuing):expect()
+		local issue: string? = nil
+		local function onError(err)
+			issue = issue or Discovery.Policy.probeIssue(err)
+		end
+
+		local match = Discovery.scan(continuing, onError):expect()
 
 		if not continuing() then
 			return
@@ -456,7 +461,7 @@ function App:__runScan(state)
 			return
 		end
 
-		local broker = Discovery.findBroker(continuing):expect()
+		local broker = Discovery.findBroker(continuing, onError):expect()
 
 		if not continuing() then
 			return
@@ -478,8 +483,8 @@ function App:__runScan(state)
 				listed = Config:get("AutoConnect") and Discovery.brokerListsPlace(broker.hello),
 			})
 		else
-			Log.stage("Connect: discovery found no matching daemon and no project broker")
-			self:dispatch({ kind = "scan-none-no-broker", generation = generation })
+			Log.stage(issue or "Connect: discovery found no matching daemon and no project broker")
+			self:dispatch({ kind = "scan-none-no-broker", generation = generation, message = issue })
 		end
 	end)
 end

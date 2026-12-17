@@ -9,6 +9,7 @@ export type Error = {
 	kind: string,
 	--- The reason a WSync daemon or the app gave for refusing a JSON request
 	refusal: string?,
+	statusCode: number?,
 }
 
 local Error = {
@@ -60,6 +61,7 @@ function Error.fromResponse(response: { [string]: any }): Error
 		err.refusal = body.error
 	end
 
+	err.statusCode = response.StatusCode
 	return err
 end
 
