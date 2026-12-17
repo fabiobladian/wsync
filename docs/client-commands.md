@@ -2,7 +2,7 @@
 
 # wsync command reference
 
-69 commands in 15 categories. Every entry is generated from one JSON file
+70 commands in 15 categories. Every entry is generated from one JSON file
 under `docs/commands/`; edit the JSON and re-run `node scripts/build-command-docs.mjs`.
 
 `wsync commands [name] [--compact]` serves this same registry from the binary, and the desktop
