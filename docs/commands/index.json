@@ -63,6 +63,7 @@
     "sourcemap",
     "exec",
     "studio",
+    "mcp",
     "debug",
     "stop",
     "update",
