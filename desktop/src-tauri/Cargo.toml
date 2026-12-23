@@ -41,7 +41,7 @@ getrandom = "0.3"
 # (tauri-plugin-updater 2.10 `updater.rs`); a project creation must not depend on
 # whether an update check happened to come earlier. This is the panic
 # `loopback.rs`'s header warns about, defused rather than re-introduced.
-reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
@@ -62,5 +62,7 @@ tauri-plugin-updater = "2.10"
 # nothing here blocks forever.
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
 
-[dev-dependencies]
+anyhow = "1"
+ring = "0.17"
+zip = { version = "4.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 tempfile = "3"

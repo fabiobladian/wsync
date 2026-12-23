@@ -1121,6 +1121,30 @@ const conflictBadge = {
 
 // ------------------------------------------------------------ navigation ---
 
+async function checkUpdates(manual = true) {
+  if ($updateButton.disabled || !app.info?.updaterConfigured) return;
+  $updateButton.disabled = true;
+  const label = $updateButton.querySelector("span");
+  label.textContent = "Checking for updates…";
+  try {
+    const revision = await host.checkUpdates(manual);
+    if (revision) {
+      toast("Update ready · " + revision, {
+        body: "Close Studio and reopen WSync when convenient to install it.",
+        timeout: 10000,
+      });
+    } else if (manual) {
+      toast("WSync is up to date");
+    }
+  } catch (error) {
+    if (manual) toast("Could not check for updates", { kind: "warn", body: error.message });
+    else console.warn("WSync update check failed", error.message);
+  } finally {
+    label.textContent = "Check for updates";
+    $updateButton.disabled = false;
+  }
+}
+
 function buildApi() {
   return {
     // store
@@ -1128,6 +1152,13 @@ function buildApi() {
     setState,
     onBus: on,
     emitBus: emit,
+
+    checkUpdates,
+    async setAutoUpdates(enabled) {
+      await host.setAutoUpdates(enabled);
+      app.info.autoUpdates = enabled;
+      if (enabled) void checkUpdates(false);
+    },
 
     // appearance
     getAppearanceTheme,
@@ -1289,7 +1320,9 @@ async function boot() {
     }
   });
 
-  // Design 8.5: no compiled-in key => no update affordance at all.
+  if (app.info?.updateNotice) toast(app.info.updateNotice, { kind: "warn", timeout: 12000 });
+  $updateButton.addEventListener("click", () => void checkUpdates());
+  if (app.info?.updaterConfigured && app.info.autoUpdates) void checkUpdates(false);
   $updateButton.hidden = !app.info?.updaterConfigured;
 
   // Before the first view mounts, so a crash recorded in an earlier run is on

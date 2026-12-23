@@ -61,6 +61,7 @@ def main():
     platform = {"aarch64-apple-darwin": "macOS-arm64", "x86_64-pc-windows-msvc": "Windows-x64"}[target]
     suffix = ".exe" if sys.platform == "win32" else ""
     rev = output("git", "rev-parse", "--short=12", "HEAD")
+    os.environ["BLADIAN_BUILD"] = output("git", "show", "-s", "--format=%ct", "HEAD")
     dest = Path("target/bladian").resolve()
     dest.mkdir(parents=True, exist_ok=True)
     tauri = Path("desktop/src-tauri")

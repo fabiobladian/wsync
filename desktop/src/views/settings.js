@@ -829,6 +829,25 @@ export function mountSettings(root, api) {
   renderDaemonIdentity(null);
   void refreshDaemonIdentity();
 
+  if (info?.updaterConfigured) {
+    const auto = el("input", { type: "checkbox", checked: info.autoUpdates });
+    auto.addEventListener("change", async () => {
+      auto.disabled = true;
+      try {
+        await api.setAutoUpdates(auto.checked);
+      } catch (error) {
+        auto.checked = !auto.checked;
+        api.toast("Could not save update preference", { kind: "err", body: error.message });
+      } finally {
+        auto.disabled = false;
+      }
+    });
+    layout.append(section("Updates", "WSync checks for signed Bladian releases at launch. Downloads install when you reopen WSync with Studio closed.",
+      el("label", {}, auto, " Download updates automatically"),
+      el("button", { class: "btn btn-sm", text: "Check for updates", on: { click: () => void api.checkUpdates() } }),
+    ));
+  }
+
   layout.append(
     section(
       "About",
@@ -848,8 +867,8 @@ export function mountSettings(root, api) {
         el("span", {
           class: "kv-value",
           text: info?.updaterConfigured
-            ? "Signed updates enabled"
-            : "Not configured — this build has no updater key",
+            ? "Signed Bladian releases"
+            : "Unavailable in this build",
         }),
         el("span", { class: "kv-key", text: "Data" }),
         el("span", { class: "kv-value path", text: info?.dataDir ?? "—", title: info?.dataDir ?? "" }),

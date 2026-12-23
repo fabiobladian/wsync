@@ -91,6 +91,8 @@ export async function onHostEvent(name, handler) {
 export const host = {
   /** Version, platform, data-dir paths, and whether the updater has a key. */
   appInfo: () => call("app_info"),
+  checkUpdates: (manual) => call("check_updates", { manual }),
+  setAutoUpdates: (enabled) => call("set_auto_updates", { enabled }),
 
   /** Whole persisted document, or one Design 8.3 key. */
   stateGet: (key) => call("state_get", key === undefined ? {} : { key }),

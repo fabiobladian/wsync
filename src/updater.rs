@@ -1,21 +1,15 @@
-use anyhow::Result;
-use colored::Colorize;
+use crate::bladian;
+use anyhow::{ensure, Result};
 use log::{debug, trace, warn};
-use self_update::{backends::github::Update, cargo_crate_version, version::bump_is_greater};
 use serde::{Deserialize, Serialize};
-use std::{
-	env::consts::{ARCH, OS},
-	fs,
-	sync::Once,
-	time::SystemTime,
-};
+use std::{fs, sync::Once, time::SystemTime};
 
 use crate::{
 	constants::TEMPLATES_VERSION,
 	installer::{get_plugin_version, install_templates},
 	logger,
 	util::{self, get_plugin_path},
-	wsync_error, wsync_info,
+	wsync_info,
 };
 
 static UPDATE_FORCED: Once = Once::new();
@@ -56,117 +50,46 @@ pub fn set_status(status: &UpdateStatus) -> Result<()> {
 	Ok(())
 }
 
-fn update_cli(prompt: bool, force: bool) -> Result<bool> {
-	let style = util::get_progress_style();
-	let current_version = cargo_crate_version!();
-
-	let target = {
-		// Windows automatically translates x86_64 programs to aarch64
-		if OS == "windows" && ARCH == "aarch64" {
-			"windows-x86_64"
-		} else {
-			&format!("{OS}-{ARCH}")
-		}
+fn update_release(cli: bool, plugin: bool, force: bool) -> Result<bool> {
+	if !cli && !plugin {
+		return Ok(false);
+	}
+	let Some((doc, bytes)) = bladian::download(force)? else {
+		return Ok(false);
 	};
-
-	let update = Update::configure()
-		.repo_owner("Pugbread")
-		.repo_name("wsync")
-		.bin_name("wsync")
-		.target(target)
-		.show_download_progress(true)
-		.set_progress_style(style.0, style.1)
-		.build()?;
-
-	let release = update.get_latest_release()?;
-
-	if bump_is_greater(current_version, &release.version)? || force {
-		if !prompt
-			|| logger::prompt(
-				&format!(
-					"New WSync version: {} is available! Would you like to update?",
-					release.version.bold()
-				),
-				true,
-			) {
-			if !prompt {
-				wsync_info!("New WSync version: {} is available! Updating..", release.version.bold());
-			}
-
-			match update.update() {
-				Ok(_) => {
-					wsync_info!(
-						"CLI updated! Restart the program to apply changes. Visit {} to read the changelog",
-						"https://github.com/Pugbread/wsync/releases".bold()
-					);
-					return Ok(true);
-				}
-				Err(err) => wsync_error!("Failed to update WSync: {}", err),
-			}
-		} else {
-			trace!("WSync is out of date!");
-		}
-	} else {
-		trace!("WSync is up to date!");
+	let release = bladian::verify(&doc)?;
+	let temp = tempfile::tempdir()?;
+	let root = release.extract(&bytes, temp.path())?;
+	let exe = std::env::current_exe()?;
+	let next = root.join(bladian::cli_name());
+	let model = root.join("WSync.rbxm");
+	let mut files = Vec::new();
+	if cli {
+		ensure!(
+			!exe.ancestors().any(|p| p.extension().is_some_and(|e| e == "app"))
+				&& !exe.with_file_name("wsync-desktop.exe").exists(),
+			"Update the bundled CLI using WSync Desktop"
+		);
+		files.push((next.as_path(), exe.as_path()));
 	}
-
-	Ok(false)
-}
-
-fn update_plugin(status: &mut UpdateStatus, prompt: bool, force: bool) -> Result<bool> {
-	let style = util::get_progress_style();
-	let current_version = &status.plugin_version;
-	let plugin_path = get_plugin_path()?;
-
-	let update = Update::configure()
-		.repo_owner("Pugbread")
-		.repo_name("wsync")
-		.bin_name("WSync.rbxm")
-		.target("")
-		.show_download_progress(true)
-		.set_progress_style(style.0, style.1)
-		.bin_install_path(plugin_path)
-		.build()?;
-
-	let release = update.get_latest_release()?;
-
-	if bump_is_greater(current_version, &release.version)? || force {
-		if !prompt
-			|| logger::prompt(
-				&format!(
-					"New version of WSync plugin: {} is available! Would you like to update?",
-					release.version.bold()
-				),
-				true,
-			) {
-			if !prompt {
-				wsync_info!(
-					"New version of WSync plugin: {} is available! Updating..",
-					release.version.bold()
-				);
-			}
-
-			match update.download() {
-				Ok(_) => {
-					wsync_info!(
-						"Roblox plugin updated! Make sure you have {} setting enabled to see changes. Visit {} to read the changelog",
-						"Reload plugins on file changed".bold(),
-						"https://github.com/Pugbread/wsync/releases".bold()
-					);
-
-					status.plugin_version = release.version;
-					return Ok(true);
-				}
-				Err(err) => wsync_error!("Failed to update WSync plugin: {}", err),
-			}
-		} else {
-			trace!("WSync plugin is out of date!");
+	let target;
+	if plugin {
+		target = get_plugin_path()?;
+		if target.exists() && fs::read(&target)? != fs::read(&model)? {
+			#[cfg(feature = "plugin")]
+			let stock = fs::read(&target)? == include_bytes!(concat!(env!("OUT_DIR"), "/WSync.rbxm")).as_slice();
+			#[cfg(not(feature = "plugin"))]
+			let stock = false;
+			ensure!(
+				stock || force,
+				"Custom plugin preserved. Use plugin install to explicitly replace it."
+			);
 		}
-	} else {
-		trace!("WSync plugin is up to date!");
+		files.push((model.as_path(), target.as_path()));
 	}
-
-	Ok(false)
+	bladian::replace(&files)?;
+	wsync_info!("Installed signed Bladian release {}", release.rev);
+	Ok(true)
 }
 
 fn update_templates(status: &mut UpdateStatus, prompt: bool, force: bool) -> Result<bool> {
@@ -203,10 +126,8 @@ pub fn check_for_updates(plugin: bool, templates: bool, prompt: bool) -> Result<
 		return Ok(());
 	}
 
-	update_cli(prompt, false)?;
-
-	if plugin {
-		update_plugin(&mut status, prompt, false)?;
+	if !prompt || logger::prompt("Check and install signed Bladian updates?", true) {
+		update_release(true, plugin, false)?;
 	}
 
 	if templates {
@@ -223,16 +144,7 @@ pub fn manual_update(cli: bool, plugin: bool, templates: bool, force: bool) -> R
 	UPDATE_FORCED.call_once(|| {});
 
 	let mut status = get_status()?;
-	let mut updated = false;
-
-	if cli && update_cli(false, force)? {
-		updated = true;
-	}
-
-	if plugin && update_plugin(&mut status, false, force)? {
-		updated = true;
-	}
-
+	let mut updated = update_release(cli, plugin, force)?;
 	if templates && update_templates(&mut status, false, force)? {
 		updated = true;
 	}

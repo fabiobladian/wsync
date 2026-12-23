@@ -79,3 +79,19 @@ uses port 80 for one published daemon at a time and exits after five idle
 minutes. Never displace an existing listener. If start fails, inspect
 `wsync headless status` and `wsync mcp studios` before another attempt.
 See `wsync commands headless` for permissions and executable overrides.
+
+## Signed updates
+
+Portable builds use the release commit's Unix timestamp as their update sequence.
+Tag a newer commit for each release, including a revert. Never move a released tag.
+The publish job uses the GitHub Actions secret `BLADIAN_RELEASE_KEY` (Ed25519 PKCS#8 PEM)
+only for signing. The pinned public key in `src/bladian-public.hex` must match.
+Keep the private key outside the checkout. Replacing the pinned key without a
+transition release requires a manual reinstall for existing users.
+
+The desktop checks the signed manifest on launch. Downloads are staged under
+`~/.wsync/updates` and verified again on restart before any daemon starts.
+Automatic updates require a writable install directory and Studio to be closed.
+Opt out in Settings → Updates. This also clears staged downloads. A manual check
+still stages an available update. The desktop replaces matching installed copies
+of the plugin and standard CLI. Separately installed CLIs use `wsync update cli`.

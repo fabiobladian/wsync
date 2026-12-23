@@ -42,6 +42,8 @@ pub(crate) struct AppInfo {
     /// False when no ed25519 public key was compiled in. The frontend hides all
     /// update affordances on false — fail closed, per Design 8.5.
     updater_configured: bool,
+    auto_updates: bool,
+    update_notice: Option<&'static str>,
     data_dir: String,
     state_file: String,
     secrets_file: String,
@@ -58,7 +60,9 @@ pub(crate) async fn app_info(state: State<'_, AppState>) -> HostResult<AppInfo> 
         protocol: crate::PROTOCOL,
         target: env!("WSYNC_TARGET_TRIPLE"),
         platform: platform_name(),
-        updater_configured: crate::embedded_updater_public_key().is_some(),
+        updater_configured: crate::bladian::BUILD.is_some() && crate::bladian::platform().is_ok(),
+        auto_updates: crate::updates::enabled(),
+        update_notice: crate::updates::NOTICE.get().map(String::as_str),
         data_dir: paths.data_dir.display().to_string(),
         state_file: paths.state_file.display().to_string(),
         secrets_file: paths.secrets_file.display().to_string(),

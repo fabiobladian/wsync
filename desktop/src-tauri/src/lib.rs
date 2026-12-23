@@ -6,6 +6,9 @@
 //! The webview's entire privilege list is `capabilities/main.json` plus the
 //! commands registered below.
 
+#[path = "../../../src/bladian.rs"]
+mod bladian;
+mod updates;
 mod broker;
 mod commands;
 mod daemon;
@@ -67,6 +70,7 @@ pub(crate) fn embedded_updater_public_key() -> Option<&'static str> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if updates::launch_updated() { return; }
     // The notification plugin is driven from the host alone (`daemon.rs`, when
     // a daemon dies or stops answering); the webview is granted none of it.
     let mut builder = tauri::Builder::default()
@@ -114,6 +118,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
+            updates::check_updates,
+            updates::set_auto_updates,
             commands::state_get,
             commands::state_set,
             commands::pick_project_folder,
