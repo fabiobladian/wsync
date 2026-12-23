@@ -51,6 +51,7 @@ jobs:
           node plugin/scripts/build.mjs --check
           node plugin/scripts/build.mjs --skip-wally
           cargo test --locked --test multi_place
+          cargo test --locked --lib cli::mcp
       - uses: actions/upload-artifact@v7
         with:
           name: studio-plugin

@@ -40,6 +40,7 @@ const SOURCE_DIR = "plugin/src";
 // The plugin modules the loader can serve, by the name the scenarios and the
 // loader's module refs use. Add a module here when a scenario needs it.
 const MODULES = {
+	Authority: "Authority.luau",
 	Tree: "Core/Tree.luau",
 	Changes: "Core/Changes.luau",
 	Meta: "Core/Meta.luau",

@@ -128,7 +128,7 @@ fn create_private_dir(path: &Path) -> Result<()> {
 
 /// Atomically writes private bytes: staged as a 0600 sibling temp file, then
 /// renamed over the destination so readers never observe a partial record
-fn write_private_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(crate) fn write_private_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
 	let parent = path.parent().context("Invalid state path")?;
 
 	create_private_dir(parent)?;

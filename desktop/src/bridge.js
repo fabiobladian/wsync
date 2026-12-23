@@ -115,6 +115,8 @@ export const host = {
   daemonStart: (projectId, projectPath, port) =>
     call("daemon_start", { projectId, projectPath, port: port ?? null }),
   daemonStop: (projectId) => call("daemon_stop", { projectId }),
+  headlessSession: (projectId, action, placeId = null) =>
+    call("headless_session", { projectId, action, placeId }),
   daemonStatus: (projectId) => call("daemon_status", { projectId }),
 
   /**

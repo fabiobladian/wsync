@@ -613,6 +613,52 @@ export function mountSettings(root, api) {
 
   // -------------------------------------------------------- served projects --
 
+  // Session controls are opt-in. Avoid starting StudioMCP for every
+  // project on each daemon heartbeat or while Settings is hidden.
+  const headless = new Map();
+  function sessionControls(id, project) {
+    const current = headless.get(id) ?? {};
+    const open = Boolean(current.studioId);
+    const places = project?.placeIds ?? [];
+    const select = el("select", { class: "btn btn-sm", "aria-label": "Headless place" },
+      ...places.map((place) => el("option", { value: place, text: String(place) })));
+    const run = async (action) => {
+      if (current.busy) return;
+      const place = action === "start" && select.value ? Number(select.value) : null;
+      headless.set(id, { ...current, busy: true });
+      renderServed();
+      try {
+        const result = await api.host.headlessSession(id, action, place);
+        headless.set(id, action === "stop" ? { mode: "closed" } : result);
+      } catch (error) {
+        headless.set(id, {});
+        api.toast("Check headless session", { kind: "err", body: error.message ?? String(error) });
+      }
+      renderServed();
+    };
+    const label = current.busy ? "Checking…" : open
+      ? `Headless · ${current.mode} · ${current.connected ? "synced" : "sync unverified"}`
+      : current.mode === "closed" ? "Headless · closed" : "Check headless";
+    const action = open ? "stop" : "start";
+    const toggle = el("button", {
+      type: "button", class: "btn btn-sm", disabled: current.busy || current.mode === "Play",
+      title: open ? "Close the recorded headless session" : "Start live sync. Team Create edits reach collaborators. No undo.",
+      on: { click: () => {
+        if (toggle.dataset.armed) return run(action);
+        toggle.dataset.armed = "yes";
+        toggle.textContent = open ? "Confirm close" : "Confirm live sync";
+        setTimeout(() => {
+          delete toggle.dataset.armed;
+          toggle.textContent = open ? "Close headless" : "Start headless";
+        }, 5000);
+      } },
+    }, open ? "Close headless" : "Start headless");
+    return el("div", { class: "row-actions" },
+      el("button", { type: "button", class: "btn btn-sm", text: label, disabled: current.busy,
+        title: "Refresh headless session status", on: { click: () => run("status") } }),
+      !open && places.length > 1 ? select : null, toggle);
+  }
+
   const servedBody = el("div", {});
 
   function renderServed() {
@@ -642,6 +688,7 @@ export function mountSettings(root, api) {
             { class: "row-copy" },
             el("div", { class: "row-title", text: project?.name ?? id }),
             el("div", { class: "row-sub", text: where }),
+            session?.ok ? sessionControls(id, project) : null,
           ),
           el(
             "div",

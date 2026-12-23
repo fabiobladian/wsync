@@ -38,6 +38,7 @@
 --                                               queue (divergence backstop)
 
 local WSync = script:FindFirstAncestor("WSync")
+local authority = require(WSync.Authority)
 
 local Promise = require(WSync.Packages.Promise)
 
@@ -74,7 +75,7 @@ local Transport = {}
 --- connection failures — the caller decides how to proceed).
 function Transport.hello(host: string, port: number, https: boolean?, onError: ((any) -> ())?): Promise.TypedPromise<Types.DaemonHello?>
 	local protocol = https and "https" or "http"
-	local url = `{protocol}://{host}:{port}/hello`
+	local url = `{protocol}://{authority(host, port)}/hello`
 
 	return Http.getJson(url)
 		:andThen(function(response)
@@ -104,6 +105,11 @@ end
 function Transport.detect(host: string, port: number, https: boolean): Promise.TypedPromise<Transport>
 	return Promise.new(function(resolve)
 		local hello = Transport.hello(host, port, https):expect()
+
+		local expected = WSync:GetAttribute("HeadlessBootId")
+		if expected then
+			assert(hello and hello.bootId == expected, "Wrong headless daemon or missing localhost permission")
+		end
 
 		if hello and hello.protocol >= 1 then
 			if WebSocket.isSupported() then

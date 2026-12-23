@@ -16,6 +16,7 @@
 local HttpService = game:GetService("HttpService")
 
 local WSync = script:FindFirstAncestor("WSync")
+local authority = require(WSync.Authority)
 
 local Promise = require(WSync.Packages.Promise)
 
@@ -262,12 +263,12 @@ end
 
 function WebSocket:getHttpUrl(endpoint: string?): string
 	local protocol = self.https and "https" or "http"
-	return `{protocol}://{self.host}:{self.port}/{endpoint or ""}`
+	return `{protocol}://{authority(self.host, self.port)}/{endpoint or ""}`
 end
 
 function WebSocket:getWsUrl(): string
 	local protocol = self.https and "wss" or "ws"
-	return `{protocol}://{self.host}:{self.port}/ws`
+	return `{protocol}://{authority(self.host, self.port)}/ws`
 end
 
 --- Register a status listener (connect/reconnect lifecycle incl. the visible

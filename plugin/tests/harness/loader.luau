@@ -18,6 +18,8 @@ local function ref(name: string)
 end
 
 local WSync = {
+	Authority = ref("Authority"),
+	GetAttribute = function() return nil end,
 	Types = ref("Types"),
 	Log = ref("Log"),
 	Config = ref("Config"),

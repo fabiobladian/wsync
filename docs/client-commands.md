@@ -2,7 +2,7 @@
 
 # wsync command reference
 
-70 commands in 15 categories. Every entry is generated from one JSON file
+71 commands in 15 categories. Every entry is generated from one JSON file
 under `docs/commands/`; edit the JSON and re-run `node scripts/build-command-docs.mjs`.
 
 `wsync commands [name] [--compact]` serves this same registry from the binary, and the desktop
@@ -18,7 +18,7 @@ Docs view renders it from `docs/client-commands.generated.json`.
 - [Path tools](#path-tools) (3) — `path`, `meta`, `where`
 - [Live diagnostics](#live-diagnostics) (10) — `lint`, `tail`, `watch`, `logs`, `status`, `doctor`, `ping`, `version`, `wait-synced`, `verify`
 - [Open Cloud](#open-cloud) (2) — `upload`, `monetization`
-- [Studio control](#studio-control) (6) — `open`, `transmit`, `exec`, `studio`, `mcp`, `debug`
+- [Studio control](#studio-control) (7) — `open`, `transmit`, `exec`, `studio`, `mcp`, `headless`, `debug`
 - [Maintenance](#maintenance) (1) — `repair`
 - [Project docs](#project-docs) (1) — `refresh`
 - [Live writes](#live-writes) (11) — `set`, `new`, `rm`, `mv`, `attr`, `tag`, `call`, `select`, `eval`, `undo`, `redo`
@@ -1497,6 +1497,39 @@ wsync mcp --place-id 123 permissions
 - Coordinate play and stop with other agents. Keep Studio open and unminimized. Use state to check available models. Eval requires an explicit model: edit persists, server and client affect only the test. Capture supports edit and client and refuses existing files.
 - Reload starts debugging user_WSync.rbxm or reruns the current in-memory copy. Only use reload --discard-working-copy to replace unsaved plugin edits with the installed file when authorized. Inspect returned warnings and errors.
 - Reload and cloud save check their required permission. For additional capabilities, repeat --request with keys from permissions and supply --reason. Only missing keys are requested. Approval needs an interactive terminal or the native MCP client's request_permission_change. Do not retry a declined request or replay an uncertain write.
+
+---
+
+### `wsync headless`
+
+Launch and control a windowless Roblox Studio with live WSync in the Edit DataModel.
+
+**Usage**
+
+```sh
+wsync headless [--project <path>] [--port <port>] <action>
+```
+
+**Examples**
+
+```sh
+wsync headless --project . status
+wsync headless --project . start
+wsync headless --project . start --place-id 123
+wsync headless --project . start --file ./Sandbox.rbxlx
+wsync headless --project . attach --studio-id <id>
+wsync headless --project . play
+wsync headless --project . capture frame.jpg
+wsync headless --project . stop-play
+wsync headless --project . stop
+```
+
+**Notes**
+
+- Requires headless Studio access, a running WSync daemon for this project and a CLI built with the plugin. Check wsync mcp studios and headless status first. Never open a second copy of an open place. Use --place-id for multi-place projects. Only attach to an exact idle headless Studio. For unpublished projects pass --file to start or attach. Studio reports only the filename, so use unique names.
+- Start and attach run normal sync. Team Create edits immediately reach collaborators. Headless has no undo. Studio wins initial conflicts and displaced files go to backlog. Keep mapped edits on disk. Check sync before play. Only stop tests and sessions you own. Stop-play ends a test. Stop closes an Edit session and Studio may save local files. Save cloud changes separately only when authorized.
+- Capture uses Client in play and Edit otherwise. Use wsync mcp --studio-id <id> eval with --model edit, server or client for probes. If startup fails, inspect status, studios, Output and permissions before retrying. Request only plugin creation and localhost when missing. Do not enable all network access.
+- Published places use a loopback relay on port 80. Only one published daemon can use this relay at once. It exits after five idle minutes. Set WSYNC_STUDIO_BIN and WSYNC_STUDIO_MCP if the executables are not at their default paths or on PATH.
 
 ---
 

@@ -1,6 +1,7 @@
 local ScriptEditorService = game:GetService("ScriptEditorService")
 
 local WSync = script:FindFirstAncestor("WSync")
+local authority = require(WSync.Authority)
 
 local Promise = require(WSync.Packages.Promise)
 
@@ -164,7 +165,7 @@ function Core:run(): Promise.Promise
 		SyncScope.set(transport.scope)
 
 		Log.stage(
-			`Connect: hello ok — {self.host}:{self.port}, {transport.kind} transport, `
+			`Connect: hello ok — {authority(self.host, self.port)}, {transport.kind} transport, `
 				.. `protocol {transport.protocol or 0}, scope {SyncScope.get()}`
 		)
 
@@ -971,7 +972,7 @@ function Core:__fetchReview()
 		return
 	end
 
-	local url = `{Config:get("Https") and "https" or "http"}://{self.host}:{self.port}/review`
+	local url = `{Config:get("Https") and "https" or "http"}://{authority(self.host, self.port)}/review`
 
 	task.spawn(function()
 		local ok, response = Http.getJson(url):await()

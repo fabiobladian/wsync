@@ -64,6 +64,7 @@
     "exec",
     "studio",
     "mcp",
+    "headless",
     "debug",
     "stop",
     "update",

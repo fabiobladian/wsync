@@ -94,7 +94,7 @@ local Config: Config = {
 
 function Config.load()
 	for level, config in CONFIGS do
-		config = plugin:GetSetting(config)
+		config = if script.Parent:GetAttribute("HeadlessBootId") then nil else plugin:GetSetting(config)
 
 		if config and type(config) == "table" then
 			Config.__configs[level] = config

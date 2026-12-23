@@ -1,5 +1,9 @@
 -- Exercise the actual URL construction, HTTP error handling and discovery
 -- over a Studio double that rejects numeric addresses. No sockets or Studio.
+local authority = require(ref("Authority"))
+assert(authority("localhost", 80) == "localhost")
+assert(authority("localhost", 7978) == "localhost:7978")
+assert(authority("example.com", 80) == "example.com:80")
 local Discovery = require(ref("Discovery"))
 local Policy = Discovery.Policy
 local Broker = require(ref("Broker"))

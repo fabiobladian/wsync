@@ -21,6 +21,7 @@ local HttpService = game:GetService("HttpService")
 local ScriptEditorService = game:GetService("ScriptEditorService")
 
 local WSync = script:FindFirstAncestor("WSync")
+local authority = require(WSync.Authority)
 
 local Promise = require(WSync.Packages.Promise)
 
@@ -157,7 +158,7 @@ function Divergence.new(tree: any, host: string, port: number, https: boolean?)
 	local self = setmetatable({}, Divergence)
 
 	self.tree = tree
-	self.baseUrl = `{https and "https" or "http"}://{host}:{port}`
+	self.baseUrl = `{https and "https" or "http"}://{authority(host, port)}`
 	self.pendingRemovals = {} :: { [string]: Instance }
 	self.pendingRefs = {} :: { [Instance]: string }
 

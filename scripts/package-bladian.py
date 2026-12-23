@@ -82,6 +82,7 @@ def main():
         run(standalone, "plugin", "install", "embedded.rbxm", cwd=scratch)
         require((scratch / "embedded.rbxm").read_bytes() == plugin, "Embedded plugin mismatch")
         run(standalone, "mcp", "--help", cwd=scratch)
+        run(standalone, "headless", "--help", cwd=scratch)
         root = scratch / f"WSync-{platform}-{rev}"
         root.mkdir()
         for item in (cli, "plugin/WSync.rbxm", "plugin/WSync.build.json", "LICENSE.md", "NOTICE"):

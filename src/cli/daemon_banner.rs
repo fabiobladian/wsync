@@ -47,7 +47,7 @@ const SKIPPED: &[&str] = &[
 	"daemon", "serve", "status", "stop", "place", // Project-less or pre-project surface
 	"init", "install", "update", "plugin", "config", "auth", "doc", "commands", "version",
 	// Legacy commands addressed to a `wsync serve` session, not the project
-	"studio", "debug", "exec", "mcp",
+	"studio", "debug", "exec", "mcp", "headless",
 ];
 
 /// How much of the journal the banner reads — plenty for the last lifecycle

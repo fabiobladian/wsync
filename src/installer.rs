@@ -22,7 +22,7 @@ const MODEL_TEMPLATE: Dir = include_dir!("$CARGO_MANIFEST_DIR/assets/templates/m
 const QUICK_TEMPLATE: Dir = include_dir!("$CARGO_MANIFEST_DIR/assets/templates/quick");
 const EMPTY_TEMPLATE: Dir = include_dir!("$CARGO_MANIFEST_DIR/assets/templates/empty");
 
-const WSYNC_PLUGIN: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/WSync.rbxm"));
+pub(crate) const WSYNC_PLUGIN: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/WSync.rbxm"));
 
 pub fn is_managed() -> bool {
 	let path = match env::current_exe() {

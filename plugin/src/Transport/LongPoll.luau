@@ -7,6 +7,7 @@
 -- Transport/init.luau.
 
 local WSync = script:FindFirstAncestor("WSync")
+local authority = require(WSync.Authority)
 
 local Promise = require(WSync.Packages.Promise)
 
@@ -51,7 +52,7 @@ end
 
 function LongPoll:getUrl(endpoint: string?): string
 	local protocol = self.https and "https" or "http"
-	return `{protocol}://{self.host}:{self.port}/{endpoint or ""}`
+	return `{protocol}://{authority(self.host, self.port)}/{endpoint or ""}`
 end
 
 --- Register a status listener. Long-polling has no internal reconnect

@@ -36,3 +36,34 @@ Use stable Rust and Tauri platform prerequisites. On Windows use the native
 x64 MSVC toolchain and WebView2. Build the bootstrap CLI and plugin as above.
 Run `python scripts/package-bladian.py` with Python 3 on the native platform
 to create the ZIP under `target/bladian`. It does not install or restart WSync.
+
+## Headless Studio
+
+Serve a project in WSync. In Settings → Served projects, check headless status,
+choose the place if needed, then select Start headless and confirm live sync.
+Click the status button to refresh. Stop the playtest before closing the session.
+Close headless sessions before quitting WSync or stopping the project's daemon.
+
+From the project directory, check `wsync mcp studios` for duplicates. Then run:
+
+```sh
+wsync headless start              # add --place-id 123 for a multi-place project
+wsync headless status
+wsync headless play
+wsync headless capture frame.jpg
+wsync headless stop-play
+wsync headless stop
+```
+
+This requires Roblox headless access. The bundled plugin runs in memory and
+syncs the Edit model. Team Create edits go live and there is no undo. For a
+throwaway unpublished project, use `start --file /path/to/unique.rbxlx`.
+Studio reports only the filename and can save on close. Start from a backup.
+For a session you opened yourself, use `attach --studio-id ID` instead of
+launching a duplicate. Include --file when attaching to an unpublished place.
+
+Published sessions need plugin creation and localhost access. A local relay
+uses port 80 for one published daemon at a time and exits after five idle
+minutes. Never displace an existing listener. If start fails, inspect
+`wsync headless status` and `wsync mcp studios` before another attempt.
+See `wsync commands headless` for permissions and executable overrides.

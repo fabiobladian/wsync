@@ -1,5 +1,7 @@
 //! Native Studio controls. StudioMCP owns authorization and the DataModel
 //! boundary. WSync never silently substitutes a different place or model.
+pub(super) mod headless;
+mod relay;
 mod transport;
 use self::transport::Session;
 use crate::project::Project;

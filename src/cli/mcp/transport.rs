@@ -25,13 +25,26 @@ impl Drop for Session {
 impl Session {
 	pub fn connect() -> Result<Self> {
 		let program = std::env::var_os("WSYNC_STUDIO_MCP").unwrap_or_else(|| {
+			#[cfg(windows)]
+			if let Ok(studio) = roblox_install::RobloxStudio::locate() {
+				let mcp = studio.application_path().with_file_name("StudioMCP.exe");
+				if mcp.is_file() {
+					return mcp.into_os_string();
+				}
+			}
 			if cfg!(target_os = "macos") {
 				"/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP".into()
 			} else {
 				"StudioMCP".into()
 			}
 		});
-		let mut child = Command::new(program)
+		let mut command = Command::new(program);
+		#[cfg(windows)]
+		{
+			use std::os::windows::process::CommandExt;
+			command.creation_flags(0x08000000);
+		}
+		let mut child = command
 			.stdin(Stdio::piped())
 			.stdout(Stdio::piped())
 			.spawn()

@@ -675,6 +675,45 @@ fn require_non_empty(field: &str, value: &str) -> HostResult<()> {
     Ok(())
 }
 
+/// Only the bundled CLI and a tracked daemon's verified project are selectable.
+#[tauri::command]
+pub(crate) async fn headless_session(
+    state: State<'_, AppState>,
+    project_id: String,
+    action: String,
+    place_id: Option<u64>,
+) -> HostResult<Value> {
+    if !matches!(action.as_str(), "start" | "status" | "stop") || (action != "start" && place_id.is_some()) {
+        return Err(HostError::invalid_argument("Invalid headless operation"));
+    }
+    let session = state
+        .daemons
+        .session_of(&project_id)
+        .await
+        .ok_or_else(|| HostError::daemon("Serve the project first"))?;
+    let mut command = tokio::process::Command::new(crate::daemon::resolve_binary()?);
+    command
+        .arg("headless")
+        .arg("--project")
+        .arg(session.canonical_project)
+        .arg("--port")
+        .arg(session.port.to_string())
+        .arg(action)
+        .stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    command.creation_flags(0x08000000);
+    if let Some(place) = place_id {
+        command.arg("--place-id").arg(place.to_string());
+    }
+    let out = command.output().await.map_err(|e| HostError::io(e.to_string()))?;
+    if !out.status.success() {
+        return Err(HostError::daemon(
+            String::from_utf8_lossy(&out.stderr).trim().to_owned(),
+        ));
+    }
+    serde_json::from_slice(&out.stdout).map_err(|e| HostError::protocol(e.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

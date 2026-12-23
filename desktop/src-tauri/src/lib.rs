@@ -120,6 +120,7 @@ pub fn run() {
             commands::daemon_start,
             commands::daemon_stop,
             commands::daemon_status,
+            commands::headless_session,
             commands::daemon_request,
             commands::daemon_post,
             commands::plugin_install,
