@@ -24,7 +24,7 @@ local ENV = { placeName = "BloxStrike Dev", autoDiscover = true, host = "localho
 
 do
 	local list = Policy.candidates({ host = "127.0.0.1", port = Policy.PORT_MIN, autoDiscover = true })
-	expect(list[1].host == "127.0.0.1" and list[2].host == "localhost", "blocked IP still gets hostname fallback")
+	expect(list[1].host == "localhost" and list[2].port == Policy.PORT_MIN + 1, "saved IP uses localhost once")
 	expect(Policy.probeIssue({ kind = "ConnectFail" }) == nil, "ordinary closed ports are silent")
 	local issue = Policy.probeIssue({ message = "Permission denied: SECRET" })
 	expect(issue ~= nil and not string.find(issue, "SECRET"), "permission hint omits raw error")
