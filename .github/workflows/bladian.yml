@@ -1,0 +1,88 @@
+name: Bladian builds
+on:
+  push:
+    branches: [bladian]
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: git archive --format=zip --prefix="WSync-${GITHUB_SHA:0:12}/" -o "WSync-source-${GITHUB_SHA:0:12}.zip" HEAD
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: WSync-source-*.zip
+          if-no-files-found: error
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install checked Wally and Luau binaries
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 https://github.com/UpliftGames/wally/releases/download/v0.3.2/wally-v0.3.2-linux.zip -o wally.zip
+          curl -fsSL --retry 3 https://github.com/luau-lang/luau/releases/download/0.733/luau-ubuntu.zip -o luau.zip
+          echo "21fdbb53dfee397fd21ca7fdd208db65cff0f87f0fd045cdb594b951981bd73f  wally.zip" | sha256sum -c -
+          echo "2f37bbe79a6389ea2304531e2b4bba333bd0c2076bdc90256dfe30ace16f3c03  luau.zip" | sha256sum -c -
+          unzip wally.zip
+          unzip luau.zip
+          chmod +x wally luau luau-compile
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Verify the plugin and Studio MCP commands
+        run: |
+          node scripts/check-docs-drift.mjs
+          node scripts/check-plugin-syncback.mjs --require-luau
+          node scripts/check-luau-bytecode.mjs --require-compiler
+          cargo build --locked --bin wsync
+          node scripts/check-studio-mcp.mjs
+          node plugin/scripts/build.mjs --check
+          node plugin/scripts/build.mjs --skip-wally
+          cargo test --locked --test multi_place
+      - uses: actions/upload-artifact@v7
+        with:
+          name: studio-plugin
+          path: |
+            plugin/WSync.rbxm
+            plugin/WSync.build.json
+          if-no-files-found: error
+
+  desktop:
+    needs: plugin
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            desktop/src-tauri
+      - uses: actions/download-artifact@v5
+        with:
+          name: studio-plugin
+          path: plugin
+      - run: python scripts/package-bladian.py
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: target/bladian/WSync-*.zip
+          if-no-files-found: error
