@@ -6,11 +6,23 @@ current upstream main so the local installer and other custom work stay here.
 
 ## Downloads
 
-Open [Bladian builds](https://github.com/fabiobladian/wsync/actions/workflows/bladian.yml)
-and choose a successful push on this branch. Download the source ZIP for edits,
-or the Apple Silicon or Windows x64 ZIP to run it. These are unsigned Windows
-and ad hoc signed Mac builds. GitHub Actions artifacts expire according to
-repository retention settings. They are separate from Pugbread's releases.
+Share [the latest public release](https://github.com/fabiobladian/wsync/releases/latest).
+Direct links stay the same for [Windows x64](https://github.com/fabiobladian/wsync/releases/latest/download/WSync-Windows-x64.zip),
+[Apple silicon](https://github.com/fabiobladian/wsync/releases/latest/download/WSync-macOS-arm64.zip)
+and [source](https://github.com/fabiobladian/wsync/releases/latest/download/WSync-source.zip).
+Windows builds are unsigned. Mac builds are ad hoc signed.
+
+Branch pushes produce temporary [test builds](https://github.com/fabiobladian/wsync/actions/workflows/bladian.yml).
+To publish a reviewed revision from the maintainer checkout, run on the clean, pushed
+`bladian` branch after checking the build:
+
+```sh
+git push fork "HEAD:refs/tags/bladian-$(git rev-parse --short=12 HEAD)"
+```
+
+The tag starts a fresh build. Only after both desktop builds and source succeed
+will the workflow publish the ZIPs and checksums. Check the release and links.
+If uploading fails, inspect the draft and its assets before retrying.
 
 ## Integrating upstream
 

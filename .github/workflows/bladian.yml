@@ -2,6 +2,7 @@ name: Bladian builds
 on:
   push:
     branches: [bladian]
+    tags: ['bladian-*']
 permissions:
   contents: read
 
@@ -87,3 +88,38 @@ jobs:
           archive: false
           path: target/bladian/WSync-*.zip
           if-no-files-found: error
+
+  publish:
+    if: github.repository == 'fabiobladian/wsync' && startsWith(github.ref, 'refs/tags/bladian-')
+    needs: [source, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish the three release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rev=${GITHUB_SHA:0:12}
+          test "$GITHUB_REF_NAME" = "bladian-$rev"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" > "$RUNNER_TEMP/artifacts.json"
+          mkdir release
+          cd release
+          for platform in Windows-x64 macOS-arm64 source; do
+            file="WSync-$platform.zip"
+            entry=$(jq -ce --arg name "WSync-$platform-$rev.zip" '.artifacts[] | select(.name == $name and .expired == false)' "$RUNNER_TEMP/artifacts.json")
+            id=$(jq -r .id <<< "$entry")
+            digest=$(jq -r .digest <<< "$entry")
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$file"
+            echo "${digest#sha256:}  $file" | sha256sum -c -
+            unzip -tq "$file"
+          done
+          sha256sum WSync-*.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "Bladian WSync · $rev" --notes-file ../.github/bladian-release.md \
+            WSync-*.zip SHA256SUMS.txt
